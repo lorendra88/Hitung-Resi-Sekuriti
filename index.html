@@ -27,10 +27,10 @@ th{color:var(--mu);font-size:12px}.n{text-align:right}.b{font-weight:700}tr.z td
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin-right:6px}.dot.on{background:var(--ok)}
 .ib{border:1px solid var(--ln);background:none;border-radius:8px;padding:5px 9px;cursor:pointer}
 #gate .cd{max-width:420px;margin:40px auto}main.g>:not(#gate){display:none!important}main:not(.g)>#gate{display:none}
-#camw{position:fixed;left:0;right:0;top:0;height:32vh;background:#000;z-index:8;display:flex;flex-direction:column}#camw video{flex:1;min-height:0;width:100%;object-fit:cover}#cbar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--pr);color:var(--op);padding:6px 10px;font-weight:700}#cbar .bt{padding:5px 12px}body.cam main{padding-top:calc(32vh + 52px)}body.cam #pop{top:calc(32vh + 60px)}
+#camw{position:sticky;top:0;background:#000;z-index:8}#camw video{display:block;width:100%;height:26vh;object-fit:cover}#cbar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--pr);color:var(--op);padding:6px 10px;font-size:14px}#cbar div{min-width:0}#cbar b{display:block;font-size:16px}#cbar small{display:block;opacity:.9}#cbar .bt{padding:8px 16px;flex:none}body.cam #pop{top:auto;bottom:16px}
 #pop{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:20;min-width:260px;max-width:92vw;padding:14px 20px;border-radius:14px;color:#fff;text-align:center;box-shadow:0 8px 30px #0006;cursor:pointer}#pop b{display:block;font-size:22px}#pop.ok{background:#2f7d4f}#pop.dup{background:#b7791f}#pop.bad{background:#b3261e}
 [hidden]{display:none!important}a.l{color:var(--pr);font-weight:600;cursor:pointer}
-</style></head><body><main class="g"><div id="gate"><div class="cd"><h2>Siapa yang memindai?</h2><p class="sub">Cukup tulis nama Anda. Semua resi tercatat atas nama ini dan terlihat di halaman pantau.</p><div class="row"><input id="nm" class="sp" maxlength="30" placeholder="Nama" autofocus><button class="bt p" id="go">Mulai</button></div></div></div>
+</style></head><body><div id="camw" hidden><video id="vid" playsinline muted></video><div id="cbar"><div><b id="c1"></b><small id="c2"></small><small id="c3">Arahkan kamera ke barcode</small></div><button class="bt" type="button" id="cx">Tutup kamera</button></div></div><main class="g"><div id="gate"><div class="cd"><h2>Siapa yang memindai?</h2><p class="sub">Cukup tulis nama Anda. Semua resi tercatat atas nama ini dan terlihat di halaman pantau.</p><div class="row"><input id="nm" class="sp" maxlength="30" placeholder="Nama" autofocus><button class="bt p" id="go">Mulai</button></div></div></div>
 <header><div class="lg"><div class="lo">▮▯▮</div><div><b>Hitung Resi</b><small>OPERASIONAL PENGIRIMAN</small></div></div><button class="bt" id="chg">Ganti nama</button></header>
 <h1 id="ttl">Rekap pengiriman</h1><p class="sub" id="who"></p>
 <div class="tabs"><button class="bt on" id="t1">Pindai</button><button class="bt" id="t2">Pantau pekerja</button></div>
@@ -46,7 +46,6 @@ th{color:var(--mu);font-size:12px}.n{text-align:right}.b{font-weight:700}tr.z td
 <div class="cd"><h2>Riwayat resi <span id="hc"></span></h2><div class="row"><input id="q" placeholder="Cari resi, ekspedisi, nama" class="sp"><select id="ss"><option value="">Semua sesi</option><option>Siang</option><option>Sore</option></select></div><div class="sc" id="hb"></div></div>
 </main>
 <div id="pop" hidden></div>
-<div id="camw" hidden><video id="vid" playsinline muted></video><div id="cbar"><span id="cinfo">Arahkan kamera ke barcode</span><button class="bt" id="cx">Tutup</button></div></div>
 <script>
 const EXPS=["SPX (Shopee Express)","J&T Express","J&T Cargo","J&T-MP","JNE Reguler","JNE Cargo","JNE Trucking (JTR)","SiCepat","GoTo Logistics","Anteraja","Lainnya"];
 const DEF=[["SPXID",0,16,18,0],["GTL",8,13,13,0],["JY",1,12,12,0],["JX",3,12,12,0],["TG",5,12,12,0],["CM",4,13,13,0],["JT",6,13,13,0],["00",7,12,12,1],["57",2,12,12,1],["20",2,12,12,1],["1100",9,14,14,1]].map(a=>({p:a[0],e:EXPS[a[1]],a:a[2],b:a[3],n:a[4]}));
@@ -60,7 +59,8 @@ function cls(r){const c=cl(r);let b=null;for(const u of S.rules)if(c.startsWith(
 function say(t,k){const m=$('#msg');m.textContent=t;m.className='m '+(k||'')}
 let ac;function tone(k){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();const p={scan:[[880,.05]],ok:[[988,.09],[1318,.12]],dup:[[330,.1],[330,.1],[330,.1]]}[k];let t=ac.currentTime;p.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);t+=d+.05})}catch{}}
 function sfx(k,t){const m=S.snd;if(m==='both'||m==='nada')tone(k);if((m==='both'||m==='ucap')&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}catch{}}}
-const ci=t=>{const c=$('#cinfo');if(c)c.textContent=t};
+const ci=t=>{const c=$('#c3');if(c)c.textContent=t};
+function camInfo(){const c=$('#c1');if(!c)return;const R=mine();c.textContent='Total saya: '+R.length+' (Siang '+cnt(R,0,'Siang')+' · Sore '+cnt(R,0,'Sore')+')';$('#c2').textContent=EXPS.filter(e=>cnt(R,e)).map(e=>e.replace(/\(.*\)/,'').trim()+' '+cnt(R,e)).join(' · ')||'Belum ada resi'}
 function pop(k,t,x){const p=$('#pop');p.className=k;p.replaceChildren(el('b',{},t),el('span',{},x||''));p.hidden=false;clearTimeout(pop.t);pop.t=setTimeout(()=>p.hidden=true,k==='ok'?2000:4500)}
 const API=(new URLSearchParams(location.search).get('api')||'https://script.google.com/macros/s/AKfycbzhd37jQHWRiMHMKMakEhBCKk1HqLHMLkWQ-I0_IDIjpAUcmkPnE2vov9ykifZqoTqC/exec'||(()=>{try{return localStorage.getItem('hr_api')}catch{}})()||'').trim();
 try{if(API)localStorage.setItem('hr_api',API)}catch{}
@@ -80,7 +80,7 @@ async function save(raw){const c=cl(raw).slice(0,60);
 const mine=()=>S.rows.filter(r=>(r.by||'').toLowerCase()===S.name.toLowerCase());
 const scope=()=>S.tab==='pantau'?S.rows:mine();
 const cnt=(R,e,s)=>R.filter(r=>(!e||r.e===e)&&(!s||r.s===s)).length;
-function draw(){const R=scope();
+function draw(){camInfo();const R=scope();
  const cd=(l,v,s,d)=>el('div',{class:'sc2'+(d?' d':'')},el('small',{},l),el('b',{},v),el('small',{},s));
  $('#stats').replaceChildren(cd('Total keseluruhan',R.length,'Resi tercatat',1),cd('Sesi Siang',cnt(R,0,'Siang'),'00.00–12.00 WIB'),cd('Sesi Sore',cnt(R,0,'Sore'),'12.01–23.59 WIB'));
  const th=a=>el('thead',{},el('tr',{},a.map((x,i)=>el('th',{class:i&&i<4?'n':''},x))));
@@ -112,11 +112,11 @@ function drawRules(){const L=S.rules.slice().sort((a,b)=>b.p.length-a.p.length||
 async function setRules(l){try{const j=await api({a:'rules',pin:S.pin,list:l});if(!j.ok)throw 0;S.rules=l;drawRules()}catch{say('Gagal menyimpan aturan (cek PIN)','bad')}}
 async function reapply(){let n=0;for(const r of S.rows){if(r.m)continue;const e=cls(r.r);if(e!==r.e){try{await api({a:'upd',r:r.r,e});n++}catch{break}}}pull();say(n+' resi dikoreksi','ok')}
 function setTab(t){S.tab=t;$('#t1').classList.toggle('on',t==='scan');$('#t2').classList.toggle('on',t==='pantau');$('#scanbox').hidden=t!=='scan';$('#wk').hidden=t!=='pantau';$('#ttl').textContent=t==='scan'?'Rekap pengiriman':'Pantau pekerja';draw()}
-async function cam(){if(!('BarcodeDetector'in window))return say('Kamera live belum didukung browser ini. Pakai Pindai foto atau scanner.','warn');
- try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vid');v.srcObject=st;await v.play();$('#camw').hidden=false;document.body.classList.add('cam');
-  const det=new BarcodeDetector();let last='',lt=0;S.cam=setInterval(async()=>{try{for(const b of await det.detect(v)){const t=Date.now();if(b.rawValue!==last||t-lt>3000){last=b.rawValue;lt=t;await save(b.rawValue)}}}catch{}},300)}
+async function cam(){if(S.camOn)return;if(!('BarcodeDetector'in window))return say('Kamera live belum didukung browser ini. Pakai Pindai foto atau scanner.','warn');
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vid');v.srcObject=st;await v.play();S.camOn=1;$('#camw').hidden=false;document.body.classList.add('cam');$('#cm').textContent='Tutup kamera';camInfo();
+  const det=new BarcodeDetector(),seen={};S.cam=setInterval(async()=>{if(!S.camOn||S.busy)return;S.busy=1;try{const now=Date.now();for(const b of await det.detect(v)){const k=b.rawValue,gap=now-(seen[k]||0);seen[k]=now;if(gap>2500)await save(k)}}catch{}S.busy=0},300)}
  catch{say('Kamera tidak bisa dibuka (izin ditolak atau diblokir). Pakai Pindai foto atau scanner.','warn')}}
-function stopCam(){clearInterval(S.cam);const v=$('#vid');v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#camw').hidden=true;document.body.classList.remove('cam')}
+function stopCam(){S.camOn=0;clearInterval(S.cam);const v=$('#vid');v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#camw').hidden=true;document.body.classList.remove('cam');$('#cm').textContent='Buka kamera'}
 async function xl(){const R=scope().slice().sort((a,b)=>a.t-b.t);const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}};
  const rk=[['Ekspedisi','Siang','Sore','Total'],...EXPS.map(e=>[e,cnt(R,e,'Siang'),cnt(R,e,'Sore'),cnt(R,e)])],dt=[['Nomor resi','Ekspedisi','Pekerja','Tanggal','Jam (WIB)','Sesi'],...R.map(r=>[r.r,r.e,r.by,r.d,r.h,r.s])],g={};
  R.forEach(r=>{(g[r.by]=g[r.by]||[0,0])[r.s==='Siang'?0:1]++});const pk=[['Pekerja','Siang','Sore','Total'],...Object.entries(g).map(([n,v])=>[n,v[0],v[1],v[0]+v[1]])];
@@ -130,7 +130,7 @@ $('#t1').onclick=()=>setTab('scan');$('#t2').onclick=async()=>{if(await askPin()
 $('#dt').onchange=e=>{S.date=e.target.value||S.date;sub()};$('#td').onclick=()=>{S.date=wib(Date.now()).d;$('#dt').value=S.date;sub()};
 $('#sv').onclick=()=>{const v=$('#ip').value;$('#ip').value='';save(v)};$('#ip').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('#sv').click()}};
 try{S.snd=localStorage.getItem('hr_snd')||'both'}catch{}$('#sn').value=S.snd;$('#sn').onchange=e=>{S.snd=e.target.value;try{localStorage.setItem('hr_snd',S.snd)}catch{}};$('#tsn').onclick=()=>{sfx('ok','Tersimpan');setTimeout(()=>sfx('dup','Sudah dipindai'),1800)};
-$('#cm').onclick=cam;$('#cx').onclick=stopCam;$('#xl').onclick=xl;$('#rt').onclick=async()=>{if(!S.mon)await askPin();$('#rl').hidden=!$('#rl').hidden};
+$('#cm').onclick=()=>S.camOn?stopCam():cam();document.addEventListener('click',e=>{if(e.target.closest&&e.target.closest('#cx'))stopCam()});document.addEventListener('keydown',e=>{if(e.key==='Escape')stopCam()});$('#xl').onclick=xl;$('#rt').onclick=async()=>{if(!S.mon)await askPin();$('#rl').hidden=!$('#rl').hidden};
 $('#ph').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;if(!('BarcodeDetector'in window))return say('Browser ini belum bisa membaca barcode dari foto. Ketik nomor resi.','warn');
  try{const r=await new BarcodeDetector().detect(await createImageBitmap(f));if(!r.length)return say('Barcode tidak terbaca di foto','warn');for(const b of r)await save(b.rawValue)}catch{say('Foto gagal dibaca','bad')}};
 $('#q').oninput=e=>{S.q=e.target.value;draw()};$('#ss').onchange=e=>{S.ses=e.target.value;draw()};
