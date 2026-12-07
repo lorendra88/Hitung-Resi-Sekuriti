@@ -27,7 +27,7 @@ th{color:var(--mu);font-size:12px}.n{text-align:right}.b{font-weight:700}tr.z td
 .dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:var(--mu);margin-right:6px}.dot.on{background:var(--ok)}
 .ib{border:1px solid var(--ln);background:none;border-radius:8px;padding:5px 9px;cursor:pointer}
 #gate .cd{max-width:420px;margin:40px auto}main.g>:not(#gate){display:none!important}main:not(.g)>#gate{display:none}
-#camw{position:fixed;inset:0;background:#000;z-index:8;display:flex;flex-direction:column}#camw video{flex:1;min-height:0;object-fit:cover}#camw .bt{margin:12px}
+#camw{position:fixed;left:0;right:0;top:0;height:32vh;background:#000;z-index:8;display:flex;flex-direction:column}#camw video{flex:1;min-height:0;width:100%;object-fit:cover}#cbar{display:flex;gap:8px;align-items:center;justify-content:space-between;background:var(--pr);color:var(--op);padding:6px 10px;font-weight:700}#cbar .bt{padding:5px 12px}body.cam main{padding-top:calc(32vh + 52px)}body.cam #pop{top:calc(32vh + 60px)}
 #pop{position:fixed;left:50%;top:calc(16px + env(safe-area-inset-top,0px));transform:translateX(-50%);z-index:20;min-width:260px;max-width:92vw;padding:14px 20px;border-radius:14px;color:#fff;text-align:center;box-shadow:0 8px 30px #0006;cursor:pointer}#pop b{display:block;font-size:22px}#pop.ok{background:#2f7d4f}#pop.dup{background:#b7791f}#pop.bad{background:#b3261e}
 [hidden]{display:none!important}a.l{color:var(--pr);font-weight:600;cursor:pointer}
 </style></head><body><main class="g"><div id="gate"><div class="cd"><h2>Siapa yang memindai?</h2><p class="sub">Cukup tulis nama Anda. Semua resi tercatat atas nama ini dan terlihat di halaman pantau.</p><div class="row"><input id="nm" class="sp" maxlength="30" placeholder="Nama" autofocus><button class="bt p" id="go">Mulai</button></div></div></div>
@@ -36,7 +36,7 @@ th{color:var(--mu);font-size:12px}.n{text-align:right}.b{font-weight:700}tr.z td
 <div class="tabs"><button class="bt on" id="t1">Pindai</button><button class="bt" id="t2">Pantau pekerja</button></div>
 <div class="row"><input type="date" id="dt"><button class="bt" id="td">Hari ini</button><span class="sp"></span><button class="bt" id="xl">Unduh Excel</button></div>
 <div class="st" id="stats"></div>
-<div id="msgb" class="m warn" hidden></div>
+<div id="msgb" class="m warn" hidden></div><small id="srv" style="color:var(--mu)"></small>
 <div class="g2"><div>
 <div class="cd" id="scanbox"><h2>Pindai resi</h2><div class="row"><button class="bt p" id="cm">Buka kamera</button><label class="bt">Pindai foto<input type="file" accept="image/*" id="ph" hidden></label></div>
 <div class="row"><input id="ip" class="sp" placeholder="Pindai atau ketik nomor resi" autocomplete="off"><button class="bt" id="sv">Simpan</button></div>
@@ -46,7 +46,7 @@ th{color:var(--mu);font-size:12px}.n{text-align:right}.b{font-weight:700}tr.z td
 <div class="cd"><h2>Riwayat resi <span id="hc"></span></h2><div class="row"><input id="q" placeholder="Cari resi, ekspedisi, nama" class="sp"><select id="ss"><option value="">Semua sesi</option><option>Siang</option><option>Sore</option></select></div><div class="sc" id="hb"></div></div>
 </main>
 <div id="pop" hidden></div>
-<div id="camw" hidden><video id="vid" playsinline muted></video><button class="bt" id="cx">Tutup kamera</button></div>
+<div id="camw" hidden><video id="vid" playsinline muted></video><div id="cbar"><span id="cinfo">Arahkan kamera ke barcode</span><button class="bt" id="cx">Tutup</button></div></div>
 <script>
 const EXPS=["SPX (Shopee Express)","J&T Express","J&T Cargo","J&T-MP","JNE Reguler","JNE Cargo","JNE Trucking (JTR)","SiCepat","GoTo Logistics","Anteraja","Lainnya"];
 const DEF=[["SPXID",0,16,18,0],["GTL",8,13,13,0],["JY",1,12,12,0],["JX",3,12,12,0],["TG",5,12,12,0],["CM",4,13,13,0],["JT",6,13,13,0],["00",7,12,12,1],["57",2,12,12,1],["20",2,12,12,1],["1100",9,14,14,1]].map(a=>({p:a[0],e:EXPS[a[1]],a:a[2],b:a[3],n:a[4]}));
@@ -60,6 +60,7 @@ function cls(r){const c=cl(r);let b=null;for(const u of S.rules)if(c.startsWith(
 function say(t,k){const m=$('#msg');m.textContent=t;m.className='m '+(k||'')}
 let ac;function tone(k){try{ac=ac||new(window.AudioContext||window.webkitAudioContext)();ac.resume&&ac.resume();const p={scan:[[880,.05]],ok:[[988,.09],[1318,.12]],dup:[[330,.1],[330,.1],[330,.1]]}[k];let t=ac.currentTime;p.forEach(([f,d])=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=f;g.gain.value=.15;o.connect(g);g.connect(ac.destination);o.start(t);o.stop(t+d);t+=d+.05})}catch{}}
 function sfx(k,t){const m=S.snd;if(m==='both'||m==='nada')tone(k);if((m==='both'||m==='ucap')&&'speechSynthesis'in window){try{speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='id-ID';speechSynthesis.speak(u)}catch{}}}
+const ci=t=>{const c=$('#cinfo');if(c)c.textContent=t};
 function pop(k,t,x){const p=$('#pop');p.className=k;p.replaceChildren(el('b',{},t),el('span',{},x||''));p.hidden=false;clearTimeout(pop.t);pop.t=setTimeout(()=>p.hidden=true,k==='ok'?2000:4500)}
 const API=(new URLSearchParams(location.search).get('api')||'https://script.google.com/macros/s/AKfycbzhd37jQHWRiMHMKMakEhBCKk1HqLHMLkWQ-I0_IDIjpAUcmkPnE2vov9ykifZqoTqC/exec'||(()=>{try{return localStorage.getItem('hr_api')}catch{}})()||'').trim();
 try{if(API)localStorage.setItem('hr_api',API)}catch{}
@@ -74,8 +75,8 @@ async function save(raw){const c=cl(raw).slice(0,60);
  if(!API)return say('Alamat server belum diisi','bad');
  const w=wib(Date.now()),e=cls(c),row={r:c,e,m:0,by:S.name,t:Date.now(),d:w.d,h:w.h,s:w.m<=720?'Siang':'Sore'};
  try{const j=await api({a:'add',row});
-  if(j.dup){sfx('dup','Sudah dipindai');pop('dup','SUDAH DIPINDAI',c+' oleh '+j.dup.by+' pukul '+j.dup.h);return say('Sudah dipindai: '+c+' oleh '+j.dup.by+' pukul '+j.dup.h+' ('+j.dup.d+')','warn')}
-  if(!j.ok)throw new Error('Server menolak data');sfx('ok','Tersimpan, '+e.replace(/\(.*\)/,'').replace(/&/g,' ').trim());pop('ok','TERSIMPAN',c+' → '+e);say(c+' → '+e,'ok');if(row.d===S.date){S.rows.push(row);draw()}pull()}catch(x){const m=String(x&&x.message||x);sfx('bad','Gagal menyimpan');pop('bad','GAGAL MENYIMPAN',m);say('Gagal menyimpan: '+m,'bad')}}
+  if(j.dup){sfx('dup','Sudah dipindai');ci('Sudah dipindai: '+c);pop('dup','SUDAH DIPINDAI',c+' oleh '+j.dup.by+' pukul '+j.dup.h);return say('Sudah dipindai: '+c+' oleh '+j.dup.by+' pukul '+j.dup.h+' ('+j.dup.d+')','warn')}
+  if(!j.ok)throw new Error('Server menolak data');sfx('ok','Tersimpan, '+e.replace(/\(.*\)/,'').replace(/&/g,' ').trim());pop('ok','TERSIMPAN',c+' → '+e);say(c+' → '+e,'ok');if(row.d===S.date){S.rows.push(row);draw()}ci('✓ Total '+mine().length+' resi · '+c);pull()}catch(x){const m=String(x&&x.message||x);sfx('bad','Gagal menyimpan');ci('GAGAL: '+m);pop('bad','GAGAL MENYIMPAN',m);say('Gagal menyimpan: '+m,'bad')}}
 const mine=()=>S.rows.filter(r=>(r.by||'').toLowerCase()===S.name.toLowerCase());
 const scope=()=>S.tab==='pantau'?S.rows:mine();
 const cnt=(R,e,s)=>R.filter(r=>(!e||r.e===e)&&(!s||r.s===s)).length;
@@ -99,7 +100,7 @@ function draw(){const R=scope();
   const dl=el('button',{class:'ib',onclick:async ev=>{const b=ev.currentTarget;if(b.dataset.s!=='1'){b.dataset.s='1';b.textContent='Yakin?';setTimeout(()=>{b.dataset.s='';b.textContent='Hapus'},3000);return}del(r.r)}},'Hapus');
   hb.append(el('tr',{},el('td',{class:'b'},r.r),el('td',{},sel),el('td',{},r.h),el('td',{},r.s),pn?el('td',{},r.by):'',el('td',{},own?dl:'')))});
  $('#hb').replaceChildren(H.length?el('table',{},th(['Nomor resi','Ekspedisi','Jam','Sesi',pn?'Pekerja':'','']),hb):el('p',{class:'sub'},'Belum ada resi.'))}
-async function pull(){if(!API)return;const d=S.date;try{const j=await(await fetch(API+'?a=list&d='+d)).json();if(j.rows&&d===S.date){S.rows=j.rows;draw()}}catch{}}
+async function pull(){if(!API)return;const d=S.date;try{const j=await(await fetch(API+'?a=list&d='+d+'&_='+Date.now())).json();if(j.rows&&d===S.date){S.rows=j.rows;draw();$('#srv').textContent='Server terhubung · '+j.rows.length+' resi tercatat tanggal '+d+' (semua pekerja)'}}catch{$('#srv').textContent='Gagal membaca data dari server'}}
 function sub(){S.rows=[];draw();pull()}
 async function pullRules(){try{const j=await(await fetch(API+'?a=rules')).json();S.rules=Array.isArray(j.list)&&j.list.length?j.list:DEF;drawRules()}catch{}}
 function drawRules(){const L=S.rules.slice().sort((a,b)=>b.p.length-a.p.length||a.p.localeCompare(b.p));const b=el('tbody');
@@ -112,10 +113,10 @@ async function setRules(l){try{const j=await api({a:'rules',pin:S.pin,list:l});i
 async function reapply(){let n=0;for(const r of S.rows){if(r.m)continue;const e=cls(r.r);if(e!==r.e){try{await api({a:'upd',r:r.r,e});n++}catch{break}}}pull();say(n+' resi dikoreksi','ok')}
 function setTab(t){S.tab=t;$('#t1').classList.toggle('on',t==='scan');$('#t2').classList.toggle('on',t==='pantau');$('#scanbox').hidden=t!=='scan';$('#wk').hidden=t!=='pantau';$('#ttl').textContent=t==='scan'?'Rekap pengiriman':'Pantau pekerja';draw()}
 async function cam(){if(!('BarcodeDetector'in window))return say('Kamera live belum didukung browser ini. Pakai Pindai foto atau scanner.','warn');
- try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vid');v.srcObject=st;await v.play();$('#camw').hidden=false;
+ try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}}),v=$('#vid');v.srcObject=st;await v.play();$('#camw').hidden=false;document.body.classList.add('cam');
   const det=new BarcodeDetector();let last='',lt=0;S.cam=setInterval(async()=>{try{for(const b of await det.detect(v)){const t=Date.now();if(b.rawValue!==last||t-lt>3000){last=b.rawValue;lt=t;await save(b.rawValue)}}}catch{}},300)}
  catch{say('Kamera tidak bisa dibuka (izin ditolak atau diblokir). Pakai Pindai foto atau scanner.','warn')}}
-function stopCam(){clearInterval(S.cam);const v=$('#vid');v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#camw').hidden=true}
+function stopCam(){clearInterval(S.cam);const v=$('#vid');v.srcObject&&v.srcObject.getTracks().forEach(t=>t.stop());v.srcObject=null;$('#camw').hidden=true;document.body.classList.remove('cam')}
 async function xl(){const R=scope().slice().sort((a,b)=>a.t-b.t);const dl={save:async({filename,data})=>{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data]));a.download=filename;a.click()}};
  const rk=[['Ekspedisi','Siang','Sore','Total'],...EXPS.map(e=>[e,cnt(R,e,'Siang'),cnt(R,e,'Sore'),cnt(R,e)])],dt=[['Nomor resi','Ekspedisi','Pekerja','Tanggal','Jam (WIB)','Sesi'],...R.map(r=>[r.r,r.e,r.by,r.d,r.h,r.s])],g={};
  R.forEach(r=>{(g[r.by]=g[r.by]||[0,0])[r.s==='Siang'?0:1]++});const pk=[['Pekerja','Siang','Sore','Total'],...Object.entries(g).map(([n,v])=>[n,v[0],v[1],v[0]+v[1]])];
